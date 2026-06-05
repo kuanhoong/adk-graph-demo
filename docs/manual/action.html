@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
+:root{--bg:#0b0e14;--panel:#141925;--panel2:#1a2030;--line:rgba(120,140,180,0.14);--line2:rgba(120,140,180,0.28);
+--ink:#d7e0ee;--muted:#7d8aa3;--amber:#ff8c1a;--amber-soft:rgba(255,140,26,0.14);--cyan:#3ad6dd;--green:#5ce08f;--violet:#b98cf2;}
+*{box-sizing:border-box;}
+body{margin:0;background-color:var(--bg);
+background-image:radial-gradient(1100px 600px at 90% -10%,rgba(255,140,26,0.08),transparent 60%),
+linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);
+background-size:auto,30px 30px,30px 30px;color:var(--ink);font-family:'IBM Plex Mono',monospace;padding:30px 40px;}
+.wrap{max-width:900px;}
+h3{font-family:'Chakra Petch',sans-serif;letter-spacing:.04em;text-transform:uppercase;margin:0;}
+/* relay */
+.relay{border:1px solid var(--line2);border-left:3px solid var(--amber);background:linear-gradient(90deg,var(--amber-soft),transparent 60%),var(--panel);
+padding:12px 16px;margin-bottom:16px;display:flex;align-items:center;gap:14px;}
+.relay .tag{font-size:10px;letter-spacing:.3em;text-transform:uppercase;color:var(--muted);}
+.relay .route{font-family:'Chakra Petch',sans-serif;font-weight:600;font-size:16px;text-transform:uppercase;letter-spacing:.05em;color:#ff9d2e;}
+.signal{margin-left:auto;font-size:11px;letter-spacing:.18em;text-transform:uppercase;padding:4px 12px;border:1px solid #ff9d2e;color:#ff9d2e;font-weight:600;}
+/* agent card */
+.card{display:flex;gap:14px;background:var(--panel);border:1px solid var(--line);padding:12px 16px;margin-bottom:10px;}
+.av{width:34px;height:34px;flex:none;background:var(--panel2);border:1px solid var(--line2);display:flex;align-items:center;justify-content:center;font-size:17px;}
+.body{flex:1;}
+.atag{font-family:'Chakra Petch',sans-serif;font-weight:600;font-size:13px;text-transform:uppercase;letter-spacing:.06em;display:flex;align-items:center;gap:8px;}
+.atag .bar{width:3px;height:14px;display:inline-block;}
+.role{color:var(--muted);font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;margin:2px 0 8px 11px;}
+.txt{font-size:12.5px;line-height:1.6;color:var(--ink);}
+.txt code{color:#5ce08f;}
+.tool{font-size:12px;color:var(--amber);border-left:2px solid var(--amber);padding-left:10px;margin-top:6px;}
+/* final */
+.ohead{display:flex;align-items:center;gap:10px;border:1px solid var(--green);border-bottom:none;background:rgba(92,224,143,0.08);
+padding:10px 16px;margin-top:20px;font-family:'Chakra Petch',sans-serif;font-weight:600;text-transform:uppercase;letter-spacing:.18em;font-size:13px;color:var(--green);}
+.obody{border:1px solid var(--green);border-top:1px dashed rgba(92,224,143,0.4);background:var(--panel);padding:14px 18px;}
+.obody h2{font-family:'Chakra Petch',sans-serif;text-transform:uppercase;font-size:15px;margin:0 0 8px;color:var(--ink);letter-spacing:.03em;}
+.obody p{font-size:12.5px;line-height:1.6;margin:6px 0;}
+.obody b{color:var(--ink);}
+.dl{display:inline-block;margin-top:16px;border:1px solid var(--amber);background:var(--amber);color:#0b0e14;font-weight:600;font-size:12px;letter-spacing:.06em;text-transform:uppercase;padding:11px 20px;}
+</style></head>
+<body><div class="wrap">
+  <div class="relay"><span class="tag">Router · Relay</span><span class="route">po_optimizer_agent</span><span class="signal">Loop workflow</span></div>
+
+  <div class="card"><div class="av">📝</div><div class="body">
+    <div class="atag"><span class="bar" style="background:#ff9d2e"></span><span style="color:#ff9d2e">po_planner_agent</span></div>
+    <div class="role">propose purchase order</div>
+    <div class="txt">Supplier: Fastener SuperStore, Part: M3-0.5 x 10mm Machine Screws, 18-8 Stainless, Qty: 10000, Unit: <code>0.03375</code>, Total: 337.50, Lead time: 5–7 business days.</div>
+  </div></div>
+
+  <div class="card"><div class="av">🧐</div><div class="body">
+    <div class="atag"><span class="bar" style="background:#ff9d2e"></span><span style="color:#ff9d2e">cost_critic_agent</span></div>
+    <div class="role">critique vs budget</div>
+    <div class="txt">The purchase order is approved and meets all constraints. Total cost of <code>337.50</code> is within the 350 budget, and the 5–7 day lead time is well within the 20-day deadline.</div>
+  </div></div>
+
+  <div class="card"><div class="av">♻️</div><div class="body">
+    <div class="atag"><span class="bar" style="background:#ff9d2e"></span><span style="color:#ff9d2e">po_refiner_agent</span></div>
+    <div class="role">refine / exit loop</div>
+    <div class="tool">🔧 tool call · <b>exit_loop</b></div>
+  </div></div>
+
+  <div class="ohead">▣ Final Output</div>
+  <div class="obody">
+    <h2>Approved Purchase Order — M3×10 Stainless Screws</h2>
+    <p><b>Supplier:</b> Fastener SuperStore &nbsp;·&nbsp; <b>Qty:</b> 10,000 &nbsp;·&nbsp; <b>Unit:</b> $0.03375 &nbsp;·&nbsp; <b>Total:</b> $337.50</p>
+    <p><b>Lead time:</b> 5–7 business days (within the 20-day deadline). Budget constraint of $350 met with $12.50 headroom.</p>
+    <div class="dl">⬇&nbsp; Download brief as PDF</div>
+  </div>
+</div></body></html>

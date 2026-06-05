@@ -1,0 +1,12 @@
+# Base theme — keeps Streamlit's own widgets in sync with the custom CSS in app.py
+# and prevents a white flash before the CSS loads.
+[theme]
+base = "dark"
+primaryColor = "#ff8c1a"
+backgroundColor = "#0b0e14"
+secondaryBackgroundColor = "#141925"
+textColor = "#d7e0ee"
+font = "monospace"
+
+[server]
+runOnSave = true

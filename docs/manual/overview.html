@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
+:root{--bg:#0b0e14;--panel:#141925;--panel2:#1a2030;--line:rgba(120,140,180,0.14);--line2:rgba(120,140,180,0.28);
+--ink:#d7e0ee;--muted:#7d8aa3;--amber:#ff8c1a;--amber-soft:rgba(255,140,26,0.14);--cyan:#3ad6dd;--green:#5ce08f;--violet:#b98cf2;}
+*{box-sizing:border-box;}
+body{margin:0;background-color:var(--bg);
+background-image:radial-gradient(1200px 600px at 80% -10%,rgba(255,140,26,0.10),transparent 60%),
+radial-gradient(900px 500px at -10% 0%,rgba(58,214,221,0.07),transparent 55%),
+linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);
+background-size:auto,auto,30px 30px,30px 30px;color:var(--ink);font-family:'IBM Plex Mono',monospace;display:flex;min-height:920px;}
+h1,h2,h3{font-family:'Chakra Petch',sans-serif;letter-spacing:.04em;text-transform:uppercase;margin:0;}
+/* sidebar */
+.side{width:300px;flex:none;background:#0e121b;border-right:1px solid var(--line2);padding:22px 18px;}
+.side h2{font-size:14px;color:var(--amber);margin:18px 0 6px;}
+.side .cap{color:var(--muted);font-size:11px;margin-bottom:12px;}
+.btn{display:block;width:100%;text-align:left;border:1px solid var(--line2);background:var(--panel);color:var(--ink);
+font-family:'IBM Plex Mono',monospace;font-size:12px;letter-spacing:.06em;text-transform:uppercase;padding:11px 12px;margin-bottom:9px;}
+.btn:hover{border-color:var(--amber);color:var(--amber);}
+.leg{display:flex;align-items:center;gap:10px;padding:7px 0;font-size:11.5px;border-bottom:1px dashed var(--line);}
+.leg .chip{width:22px;height:10px;flex:none;}
+.leg .lbl{text-transform:uppercase;font-weight:600;}
+.leg .desc{color:var(--muted);margin-left:auto;font-size:10.5px;}
+/* main */
+.main{flex:1;padding:30px 38px;max-width:940px;}
+.hero{position:relative;border:1px solid var(--line2);background:linear-gradient(180deg,rgba(255,140,26,0.06),transparent 70%),var(--panel);padding:22px 26px 20px;margin-bottom:18px;}
+.hero::before,.hero::after{content:"";position:absolute;width:12px;height:12px;border-color:var(--amber);border-style:solid;}
+.hero::before{top:-1px;left:-1px;border-width:2px 0 0 2px;}
+.hero::after{bottom:-1px;right:-1px;border-width:0 2px 2px 0;}
+.kicker{color:var(--amber);font-size:11px;letter-spacing:.42em;text-transform:uppercase;margin-bottom:8px;}
+.hero h1{font-size:30px;line-height:1.05;margin-bottom:8px;}
+.hero h1 .accent{color:var(--amber);}
+.sub{color:var(--muted);font-size:13px;max-width:60ch;}
+.rule{height:1px;background:var(--line2);margin:14px 0 12px;}
+.statusbar{display:flex;gap:22px;flex-wrap:wrap;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);}
+.statusbar b{color:var(--ink);font-weight:500;}
+.led{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green);margin-right:7px;}
+.label{font-size:13px;color:var(--ink);margin:6px 0 6px;}
+.ta{border:1px solid var(--line2);background:#0e121b;color:var(--ink);font-family:'IBM Plex Mono',monospace;font-size:13px;padding:12px 14px;min-height:74px;}
+.dispatch{display:inline-block;margin-top:16px;border:1px solid var(--amber);background:var(--amber);color:#0b0e14;font-weight:600;font-size:12px;letter-spacing:.06em;text-transform:uppercase;padding:11px 20px;}
+</style></head>
+<body>
+  <div class="side">
+    <h2>▸ Test Bench</h2>
+    <div class="cap">Each preset triggers a different orchestration pattern.</div>
+    <div class="btn">01 · Sourcing — specialist</div>
+    <div class="btn">02 · Compliance — specialist</div>
+    <div class="btn">03 · Find + quote — sequential</div>
+    <div class="btn">04 · Optimize PO — loop</div>
+    <div class="btn">05 · Evaluate part — parallel</div>
+    <h2>▸ Signal Legend</h2>
+    <div class="leg"><span class="chip" style="background:#3ad6dd"></span><span class="lbl" style="color:#3ad6dd">Specialist</span><span class="desc">one agent</span></div>
+    <div class="leg"><span class="chip" style="background:#5ce08f"></span><span class="lbl" style="color:#5ce08f">Sequential</span><span class="desc">supplier → quote</span></div>
+    <div class="leg"><span class="chip" style="background:#ff9d2e"></span><span class="lbl" style="color:#ff9d2e">Loop</span><span class="desc">propose → critique → refine</span></div>
+    <div class="leg"><span class="chip" style="background:#b98cf2"></span><span class="lbl" style="color:#b98cf2">Parallel</span><span class="desc">price ∥ compliance ∥ logistics</span></div>
+  </div>
+  <div class="main">
+    <div class="hero">
+      <div class="kicker">Procurement · Multi-Agent Control</div>
+      <h1>Manufacturing <span class="accent">Supply&nbsp;Chain</span> Agents</h1>
+      <div class="sub">A manual router delegates each request to specialist agents and to Sequential, Loop, and Parallel workflows. Submit a request and watch the agents fire in real time.</div>
+      <div class="rule"></div>
+      <div class="statusbar"><span><span class="led"></span>System Online</span><span>Model&nbsp; <b>gemini-3.5-flash</b></span><span>Router&nbsp; <b>Manual</b></span><span>Workflows&nbsp; <b>Seq · Loop · Parallel</b></span></div>
+    </div>
+    <div class="label">▸ Procurement Request</div>
+    <div class="ta">Evaluate sourcing an aluminum 6061 die-cast enclosure: I need price, compliance, and logistics/supply risk.</div>
+    <div class="dispatch">▶&nbsp; Dispatch</div>
+  </div>
+</body></html>

@@ -1,0 +1,6 @@
+google-adk
+google-generativeai
+python-dotenv
+streamlit
+reportlab        # PDF export of the final brief
+aiohttp>=3.10   # ADK references aiohttp.ClientConnectorDNSError (added in 3.10)
