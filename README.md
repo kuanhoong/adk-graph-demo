@@ -1,12 +1,14 @@
-# 🏭 Manufacturing Procurement — Multi-Agent System
+# 🏭 Manufacturing Procurement — ADK 2 Graph Multi-Agent System
 
 > A control-room web app where a team of specialist AI agents handles supply-chain
 > and procurement requests — sourcing, compliance, quoting, purchase-order
-> optimization, and part evaluation — built on the **Google Agent Development Kit (ADK)**.
+> optimization, and part evaluation — built as **one graph `Workflow`** on
+> **Google Agent Development Kit (ADK) 2**.
 
-A plain-language request goes in; a **router** delegates it to the right specialist
-agent or multi-agent **workflow**; you watch every agent fire in real time; and the
-result downloads as a formatted, decision-ready **PDF brief**.
+A plain-language request goes in; the **graph** routes it down the right branch —
+a specialist agent, a sequential chain, a refinement loop, or a parallel fan-out;
+you watch every node fire in real time; and the result downloads as a formatted,
+decision-ready **PDF brief**.
 
 ![Control room on launch](docs/manual/overview.png)
 
@@ -14,9 +16,10 @@ result downloads as a formatted, decision-ready **PDF brief**.
 
 ## ✨ Highlights
 
-- **Manual router** that classifies each request and dispatches to the best worker.
-- **Three orchestration patterns** from ADK — Sequential, Loop, and Parallel — plus single-purpose specialists.
-- **Live agent feed** styled as an industrial SCADA/HMI panel, with each agent **colour-coded by its family** so the workflow is legible at a glance.
+- **One ADK 2 graph** (`google.adk.workflow.Workflow`) — nodes connected by edges replace v1's manual Python dispatch loop and its `SequentialAgent` / `LoopAgent` / `ParallelAgent` wrappers.
+- **LLM nodes + code nodes, mixed** — Gemini agents do the reasoning; plain Python function nodes do the routing (`Event(route=...)`), loop control, and fan-in (`JoinNode`).
+- **Three branch shapes** — a sequential chain, a routed cycle (loop) with a deterministic exit condition, and a parallel fan-out/fan-in.
+- **Live node feed** styled as an industrial SCADA/HMI panel, with each node **colour-coded by its family** so the branch shape is legible at a glance.
 - **One-click PDF export** — every run produces a branded brief (title, metadata, headings, tables) ready to circulate.
 - **Grounded answers** — agents use Google Search for real suppliers, standards, prices, and lead times.
 
@@ -24,57 +27,64 @@ result downloads as a formatted, decision-ready **PDF brief**.
 
 ## 🧭 Architecture
 
+The whole system is **one ADK 2 graph**: `Workflow(name="procurement_workflow", edges=[...])`
+in [`manufacturing_agent/agent.py`](manufacturing_agent/agent.py). Rounded nodes are
+LLM agents; rectangles are deterministic Python function nodes.
+
 ```mermaid
 flowchart TD
-    U([User request]) --> R{{Router agent<br/>classifies intent}}
+    U([User request]) --> CAP[capture_request<br/>fn node]
+    CAP --> R([router_agent<br/>LLM])
+    R --> D[route_dispatch<br/>fn node · Event route]
 
-    R -->|specialist| S1[sourcing_agent]
-    R -->|specialist| S2[compliance_agent]
-    R -->|fallback| G[general_procurement_agent]
-    R -->|sequential| SEQ
-    R -->|loop| LOOP
-    R -->|parallel| PAR
+    D -->|sourcing_agent| S1([sourcing_agent])
+    D -->|compliance_agent| S2([compliance_agent])
+    D -->|DEFAULT_ROUTE| G([general_procurement_agent])
 
-    subgraph SEQ [find_and_quote_agent · Sequential]
-        direction LR
-        A1[supplier_finder] --> A2[quote_agent]
-    end
+    %% Sequential branch
+    D -->|find_and_quote_agent| A1([supplier_finder]) --> A2([quote_agent])
 
-    subgraph LOOP [po_optimizer_agent · Loop ≤3x]
-        direction LR
-        B1[po_planner] --> B2[cost_critic] --> B3[po_refiner]
-        B3 -. refine .-> B2
-    end
+    %% Loop branch (routed cycle)
+    D -->|po_optimizer_agent| B1([po_planner]) --> B2([cost_critic]) --> CHK[check_po_approval<br/>fn node]
+    CHK -->|refine| B3([po_refiner]) --> B2
+    CHK -->|approved| FIN[finalize_po<br/>fn node]
 
-    subgraph PAR [part_evaluator_agent · Parallel]
-        direction TB
-        C1[price_agent] --> CS[synthesis_agent]
-        C2[compliance_check] --> CS
-        C3[logistics_agent] --> CS
-    end
+    %% Parallel branch (fan-out + join)
+    D -->|part_evaluator_agent| C1([price_agent]) & C2([compliance_check]) & C3([logistics_agent])
+    C1 & C2 & C3 --> J[part_research_join<br/>JoinNode]
+    J --> CS([synthesis_agent])
 
-    S1 & S2 & G & SEQ & LOOP & PAR --> OUT([Final brief → PDF])
+    S1 & S2 & G & A2 & FIN & CS --> OUT([Final brief → PDF])
 
+    classDef fn   fill:#334155,stroke:#94a3b8,color:#fff;
     classDef spec fill:#0e7490,stroke:#0e7490,color:#fff;
     classDef seq  fill:#15803d,stroke:#15803d,color:#fff;
     classDef loop fill:#b45309,stroke:#b45309,color:#fff;
     classDef par  fill:#7c3aed,stroke:#7c3aed,color:#fff;
+    class CAP,D,CHK,FIN,J fn;
     class S1,S2,G spec;
     class A1,A2 seq;
     class B1,B2,B3 loop;
     class C1,C2,C3,CS par;
 ```
 
-| Route | Pattern | What it does |
-|-------|---------|--------------|
-| `sourcing_agent` · `compliance_agent` | **Specialist** | A single agent answers a focused question. |
-| `find_and_quote_agent` | **Sequential** | Find a supplier → quote its lead time & shipping route (state passes `supplier`). |
-| `po_optimizer_agent` | **Loop** | Propose a PO → critique vs budget/deadline → refine until it passes (`exit_loop`). |
-| `part_evaluator_agent` | **Parallel** | Assess price + compliance + logistics concurrently → synthesize a brief. |
-| `general_procurement_agent` | Fallback | Any other supply-chain question. |
+| Route | Branch shape | What it does |
+|-------|--------------|--------------|
+| `sourcing_agent` · `compliance_agent` | **Specialist** (terminal node) | A single agent answers a focused question. |
+| `find_and_quote_agent` | **Sequential** (chained edges) | Find a supplier → quote its lead time & shipping route (state passes `supplier`). |
+| `po_optimizer_agent` | **Loop** (routed cycle) | Propose a PO → critique vs budget/deadline → `check_po_approval` routes `refine` back around the cycle or `approved` out of it (≤3 rounds). |
+| `part_evaluator_agent` | **Parallel** (fan-out + `JoinNode`) | Assess price + compliance + logistics concurrently → join → synthesize a brief. |
+| `general_procurement_agent` | `DEFAULT_ROUTE` fallback | Any other supply-chain question — also catches unrecognised router replies. |
 
-Routing is **manual** by design (the router returns a worker name and Python
-dispatches), mirroring the original ADK teaching pattern this project is based on.
+### How v1's patterns map to ADK 2 graph concepts
+
+| v1 (ADK 1.x) | v2 (ADK 2 graph) |
+|--------------|------------------|
+| Manual Python dispatch loop in `runner.py` (router LLM + registry lookup + second `Runner`) | `route_dispatch` function node emits `Event(route=...)`; a routing-map edge dispatches — one `Runner` for everything |
+| `SequentialAgent(sub_agents=[finder, quote])` | A chain edge: `(supplier_finder_agent, quote_agent)` |
+| `LoopAgent(max_iterations=3)` + `exit_loop` tool | A cycle of edges with a `check_po_approval` node routing `refine` / `approved` |
+| `ParallelAgent` + synthesis in a `SequentialAgent` | Fan-out tuple in the routing map + `JoinNode` fan-in |
+| Workers read the query from their own session | Data flows along edges as each node's input; the original request is kept in `state["original_request"]` |
 
 ---
 
@@ -84,25 +94,25 @@ dispatches), mirroring the original ADK teaching pattern this project is based o
 .
 ├── app.py                       # Streamlit control-room UI (web demo)
 ├── main.py                      # CLI entry point (run demo queries headless)
-├── requirements.txt
+├── requirements.txt             # google-adk>=2.3.0
 ├── .env.example                 # copy to .env and add your key
 ├── .streamlit/config.toml       # dark base theme
 ├── TRAINING_MANUAL.pdf          # operator training manual (with screenshots)
 ├── docs/manual/                 # manual sources (screenshots, build script, sample brief)
 └── manufacturing_agent/
-    ├── agent.py                 # router_agent + root_agent (ADK discovery)
+    ├── agent.py                 # THE GRAPH: Workflow(edges=[...]) = root_agent
+    ├── nodes.py                 # function nodes (routing, loop control) + JoinNode
     ├── config.py                # env/model config + auth validation
-    ├── prompts.py               # router instruction
-    ├── runner.py                # run helper + manual dispatch loop
-    ├── streaming.py             # live event stream for the UI
+    ├── prompts.py               # router instruction + completion phrase
+    ├── runner.py                # one Runner over the graph
+    ├── streaming.py             # live graph-event stream for the UI
     ├── report.py                # markdown → formatted PDF brief
-    ├── ui_theme.py              # SCADA/HMI theme + agent colour map
-    ├── tools.py                 # exit_loop + completion phrase
-    └── sub_agents/
+    ├── ui_theme.py              # SCADA/HMI theme + node colour map
+    └── sub_agents/              # plain LLM Agents — no wrapper agents
         ├── sourcing.py · compliance.py · general.py   # specialists
-        ├── find_and_quote.py    # SequentialAgent
-        ├── po_optimizer.py      # LoopAgent
-        └── part_evaluator.py    # ParallelAgent + synthesis
+        ├── find_and_quote.py    # sequential branch agents
+        ├── po_optimizer.py      # loop branch agents
+        └── part_evaluator.py    # parallel branch agents + synthesis
 ```
 
 ---
@@ -133,17 +143,17 @@ python main.py "Who can supply IP67 cable glands?"
 
 ## 👀 Agents in action
 
-Submit a request and the feed streams each agent as a colour-coded card — here the
-**Loop** workflow proposes a purchase order, critiques it against the budget, and
-calls `exit_loop` once approved, then offers the PDF download:
+Submit a request and the feed streams each graph node as a colour-coded card — here
+the **Loop** branch proposes a purchase order, critiques it against the budget, and
+`check_po_approval` routes to `approved` once it passes, then offers the PDF download:
 
 ![Loop workflow in action](docs/manual/action.png)
 
 **Reading the feed**
 
-- **Router · Relay** — the chosen worker and its pattern (colour = family).
-- **Agent cards** — each shows the agent, its role, and its output; the bar marks the family.
-- **Tool call** — amber lines mark tools firing (e.g. `exit_loop`).
+- **Graph · Dispatch** — the branch the graph routed to (colour = family).
+- **Node cards** — each shows the node, its role, and its output; the bar marks the family.
+- **Route lines** — amber lines mark graph routing decisions (e.g. `route → refine`).
 - **Final Output** — the green panel holds the answer you act on.
 
 ---
@@ -178,7 +188,8 @@ Downloading does **not** re-run the agents — the result is cached for the sess
 | `No GOOGLE_API_KEY` on launch | Copy `.env.example` → `.env` and add your key (or configure Vertex AI). |
 | `AttributeError: aiohttp … ClientConnectorDNSError` | `pip install -U "aiohttp>=3.10"` |
 | `Model not found` | Ensure your project has access to the model, or set `ADK_MODEL` to one you can use. |
-| Feed shows an *unknown-route* error | The router returned a name with no matching worker — rephrase the request. |
+| Request lands on `general_procurement_agent` unexpectedly | The router returned an unrecognised name; the graph's `DEFAULT_ROUTE` edge caught it. Rephrase the request. |
+| `ImportError: cannot import name 'Workflow'` | You have ADK 1.x installed — `pip install -U "google-adk>=2.3.0"`. |
 
 ---
 

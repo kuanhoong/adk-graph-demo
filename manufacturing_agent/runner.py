@@ -1,33 +1,52 @@
-"""Execution helpers: run a single agent, and the manual router dispatch loop.
+"""Execution helper: run the procurement graph for one query.
 
-This is the cleaned-up, importable version of the notebook's `run_agent_query`
-helper and the `if chosen_route in worker_agents` dispatch logic.
+v1 needed a manual dispatch loop here (ask the router, look the answer up in
+a registry, spin up a second Runner for the worker). With the ADK 2 graph
+there is exactly ONE Runner over the whole Workflow — routing happens inside
+the graph via `route_dispatch`.
 """
 
-from google.adk.agents import Agent
 from google.adk.runners import Runner
-from google.adk.sessions import InMemorySessionService, Session
+from google.adk.sessions import InMemorySessionService
 from google.genai.types import Content, Part
 
-from .agent import router_agent
+from .agent import root_agent
 from .config import DEFAULT_USER_ID
-from .sub_agents import worker_agents
 
-# One shared session service for the whole app, like the notebook.
+APP_NAME = "manufacturing_procurement"
+
+# One shared session service + runner for the whole app.
 session_service = InMemorySessionService()
+runner = Runner(node=root_agent, session_service=session_service, app_name=APP_NAME)
 
 
-async def run_agent_query(
-    agent: Agent,
-    query: str,
-    session: Session,
-    user_id: str,
-    is_router: bool = False,
-) -> str:
-    """Initialize a runner and execute a single query for one agent/session."""
-    print(f"\n🚀 Running query for agent: '{agent.name}' in session: '{session.id}'...")
+def event_output_text(event) -> str | None:
+    """Extract the node output carried by an event, if any.
 
-    runner = Runner(agent=agent, session_service=session_service, app_name=agent.name)
+    Graph nodes surface their result two ways: LLM agent nodes flag their
+    final message with ``node_info.message_as_output`` (the text lives in
+    ``event.content``); function/join nodes set ``event.output`` directly.
+    The LAST output-carrying event of a run is the terminal node's — i.e.
+    the workflow's final answer.
+    """
+    if (
+        getattr(event.node_info, "message_as_output", None)
+        and event.content
+        and event.content.parts
+    ):
+        text = "".join(p.text or "" for p in event.content.parts if p.text)
+        if text.strip():
+            return text
+    if event.output is not None:
+        return event.output if isinstance(event.output, str) else str(event.output)
+    return None
+
+
+async def handle_query(query: str, user_id: str = DEFAULT_USER_ID) -> str:
+    """Run one query through the procurement graph. Returns the final brief."""
+    print(f"\n{'=' * 60}\n🗣️  Processing New Query: '{query}'\n{'=' * 60}")
+
+    session = await session_service.create_session(app_name=APP_NAME, user_id=user_id)
 
     final_response = ""
     try:
@@ -36,46 +55,15 @@ async def run_agent_query(
             session_id=session.id,
             new_message=Content(parts=[Part(text=query)], role="user"),
         ):
-            if event.is_final_response() and event.content and event.content.parts:
-                final_response = event.content.parts[0].text
+            # The last output-carrying event is the terminal node's answer.
+            output = event_output_text(event)
+            if output is not None:
+                final_response = output
     except Exception as e:  # noqa: BLE001 — surface any runtime error to the console
         final_response = f"An error occurred: {e}"
 
-    if not is_router:
-        print("\n" + "-" * 50)
-        print("✅ Final Response:")
-        print(final_response)
-        print("-" * 50 + "\n")
-
+    print("\n" + "-" * 50)
+    print("✅ Final Response:")
+    print(final_response)
+    print("-" * 50 + "\n")
     return final_response
-
-
-async def handle_query(query: str, user_id: str = DEFAULT_USER_ID) -> str:
-    """Route a single user query and run the chosen worker. Returns its response."""
-    print(f"\n{'=' * 60}\n🗣️  Processing New Query: '{query}'\n{'=' * 60}")
-
-    # 1. Ask the router which worker should handle this.
-    router_session = await session_service.create_session(
-        app_name=router_agent.name, user_id=user_id
-    )
-    print("🧠 Asking the router agent to make a decision...")
-    chosen_route = await run_agent_query(
-        router_agent, query, router_session, user_id, is_router=True
-    )
-    chosen_route = chosen_route.strip().replace("'", "")
-    print(f"🚦 Router has selected route: '{chosen_route}'")
-
-    # 2. Dispatch to the chosen worker (the SequentialAgent / LoopAgent /
-    #    ParallelAgent workflows are treated exactly like any other worker).
-    if chosen_route in worker_agents:
-        worker = worker_agents[chosen_route]
-        print(f"--- Handing off to {worker.name} ---")
-        worker_session = await session_service.create_session(
-            app_name=worker.name, user_id=user_id
-        )
-        response = await run_agent_query(worker, query, worker_session, user_id)
-        print(f"--- {worker.name} Complete ---")
-        return response
-
-    print(f"🚨 Error: Router chose an unknown route: '{chosen_route}'")
-    return f"Unknown route: {chosen_route}"

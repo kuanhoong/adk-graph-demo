@@ -1,5 +1,4 @@
-google-adk
-google-generativeai
+google-adk>=2.3.0   # ADK 2 — graph Workflow API
 python-dotenv
 streamlit
 reportlab        # PDF export of the final brief

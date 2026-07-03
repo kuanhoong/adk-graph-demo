@@ -1,7 +1,8 @@
 """Instruction strings kept separate from agent wiring for easy editing."""
 
-# The master router instruction. Its option names MUST exactly match the keys in
-# `sub_agents.worker_agents`, because the runner dispatches on the returned name.
+# The master router instruction. Its option names MUST exactly match the
+# routing map in `agent.py` (see also nodes.KNOWN_ROUTES), because the
+# `route_dispatch` node turns the returned name into a graph route.
 ROUTER_INSTRUCTION = """
 You are a master procurement request router for a manufacturing company. Analyze the
 user's query and decide which ONE of the following agents or workflows should handle it.
@@ -22,3 +23,8 @@ Available Options:
 
 Return the single, most appropriate option's name and nothing else.
 """
+
+# When the cost critic is satisfied, it emits this exact phrase. The
+# `check_po_approval` graph node watches for it and routes the loop to
+# 'approved' (v1 used an `exit_loop` tool instead).
+COMPLETION_PHRASE = "The purchase order is approved and meets all constraints."

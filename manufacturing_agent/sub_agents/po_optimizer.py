@@ -1,22 +1,22 @@
-"""po_optimizer_agent — LOOP workflow (analog of `iterative_planner_agent`).
+"""PO optimizer — the LOOP pattern, now expressed as a routed cycle.
 
-A purchase order is proposed, then critiqued against a cost/lead-time constraint
-and refined until it passes (or max_iterations is hit):
+v1 wrapped critic + refiner in a `LoopAgent` and broke out with an
+`exit_loop` tool. In the ADK 2 graph the loop is a cycle of edges with a
+deterministic control node (`nodes.check_po_approval`) deciding each round:
 
-    po_planner_agent           -> proposes an initial PO  -> state['current_po']
-    refinement_loop (LoopAgent):
-        cost_critic_agent      -> critiques vs constraint -> state['criticism']
-        po_refiner_agent       -> fixes the PO, or calls exit_loop when approved
+    po_planner_agent -> cost_critic_agent -> check_po_approval
+        --'refine'-->   po_refiner_agent  -> cost_critic_agent   (cycle)
+        --'approved'--> finalize_po                              (exit)
 
-This mirrors the notebook's "plan a trip, check travel time, re-plan" loop, but
-the constraint here is a budget / lead-time target instead of travel time.
+State carries the working documents: {current_po}, {criticism}, and the
+buyer's {original_request}.
 """
 
-from google.adk.agents import Agent, LoopAgent, SequentialAgent
+from google.adk.agents import Agent
 from google.adk.tools import google_search
 
 from ..config import MODEL
-from ..tools import COMPLETION_PHRASE, exit_loop
+from ..prompts import COMPLETION_PHRASE
 
 # Agent 1: propose an initial purchase order.
 po_planner_agent = Agent(
@@ -32,7 +32,7 @@ po_planner_agent = Agent(
     output_key="current_po",
 )
 
-# Agent 2 (in loop): critique the PO against the constraint.
+# Agent 2 (in cycle): critique the PO against the constraint.
 cost_critic_agent = Agent(
     name="cost_critic_agent",
     model=MODEL,
@@ -40,6 +40,7 @@ cost_critic_agent = Agent(
     instruction=f"""You are a procurement cost controller. Critique the current purchase order
     against the buyer's constraints (budget AND deadline stated in the original request).
 
+    Original request: "{{original_request}}"
     Current PO: {{current_po}}
 
     Use your tools to sanity-check whether the price and lead time are achievable.
@@ -50,33 +51,21 @@ cost_critic_agent = Agent(
     output_key="criticism",
 )
 
-# Agent 3 (in loop): refine the PO, or exit when approved.
+# Agent 3 (in cycle): refine the PO. Exiting the loop is no longer this
+# agent's job — the `check_po_approval` node routes out before it runs.
 po_refiner_agent = Agent(
     name="po_refiner_agent",
     model=MODEL,
-    tools=[google_search, exit_loop],
-    instruction=f"""You are a procurement planner refining a purchase order based on a critique.
+    tools=[google_search],
+    instruction="""You are a procurement planner refining a purchase order based on a critique.
 
-    Critique: {{criticism}}
+    Original request: "{original_request}"
+    Current PO: {current_po}
+    Critique: {criticism}
 
-    IF the critique is exactly '{COMPLETION_PHRASE}', you MUST call the 'exit_loop' tool.
-    ELSE, produce a NEW one-line purchase order that addresses the critique (cheaper
+    Produce a NEW one-line purchase order that addresses the critique (cheaper
     supplier, renegotiated price, faster shipping, etc.). Output only the new PO line,
     in the same format as before.
     """,
     output_key="current_po",
-)
-
-# The LoopAgent runs critic -> refiner repeatedly, up to 3 times.
-refinement_loop = LoopAgent(
-    name="refinement_loop",
-    sub_agents=[cost_critic_agent, po_refiner_agent],
-    max_iterations=3,
-)
-
-# The SequentialAgent: plan once, then iterate.
-po_optimizer_agent = SequentialAgent(
-    name="po_optimizer_agent",
-    sub_agents=[po_planner_agent, refinement_loop],
-    description="A workflow that iteratively proposes and refines a purchase order to meet a budget and deadline.",
 )

@@ -3,12 +3,12 @@
 Run it with:
     streamlit run app.py
 
-You type a procurement request, the router picks an agent/workflow, and you watch
-each agent (and tool call) fire in real time. The interface is styled as an
-industrial control-room / SCADA-HMI panel (see manufacturing_agent/ui_theme.py),
-with each agent color-coded by its orchestration family so the Sequential / Loop /
-Parallel patterns are legible at a glance. The final brief can be downloaded as a
-formatted PDF.
+You type a procurement request, the ADK 2 graph routes it down the right branch,
+and you watch each node (and tool call) fire in real time. The interface is styled
+as an industrial control-room / SCADA-HMI panel (see manufacturing_agent/ui_theme.py),
+with each node color-coded by its orchestration family so the Sequential / Loop /
+Parallel branch shapes are legible at a glance. The final brief can be downloaded
+as a formatted PDF.
 """
 
 import asyncio
@@ -43,6 +43,10 @@ AVATARS = {
     "price_agent": "💲",
     "logistics_agent": "🚚",
     "synthesis_agent": "🧩",
+    "route_dispatch": "🚦",
+    "check_po_approval": "🔀",
+    "finalize_po": "✅",
+    "part_research_join": "🪢",
 }
 
 EXAMPLES = {
@@ -79,15 +83,15 @@ def hero() -> None:
         <div class="hero">
           <div class="kicker">Procurement · Multi-Agent Control</div>
           <h1>Manufacturing <span class="accent">Supply&nbsp;Chain</span> Agents</h1>
-          <div class="sub">A manual router delegates each request to specialist agents
-          and to Sequential, Loop, and Parallel workflows. Submit a request and watch
-          the agents fire in real time.</div>
+          <div class="sub">One ADK&nbsp;2 graph workflow routes each request to specialist
+          agents and down Sequential, Loop, and Parallel branches. Submit a request and
+          watch the graph nodes fire in real time.</div>
           <div class="rule"></div>
           <div class="statusbar">
             <span><span class="led"></span>System Online</span>
             <span>Model&nbsp; <b>{html.escape(MODEL)}</b></span>
-            <span>Router&nbsp; <b>Manual</b></span>
-            <span>Workflows&nbsp; <b>Seq · Loop · Parallel</b></span>
+            <span>Orchestration&nbsp; <b>ADK&nbsp;2 Graph</b></span>
+            <span>Branches&nbsp; <b>Seq · Loop · Parallel</b></span>
           </div>
         </div>
         """,
@@ -115,7 +119,7 @@ def render_item(item: dict) -> None:
         st.markdown(
             f"""
             <div class="relay">
-              <span class="tag">Router · Relay</span>
+              <span class="tag">Graph · Dispatch</span>
               <span class="route" style="color:{color}">{html.escape(item['route'])}</span>
               <span class="signal" style="color:{color}">{html.escape(item['pattern'])}</span>
             </div>

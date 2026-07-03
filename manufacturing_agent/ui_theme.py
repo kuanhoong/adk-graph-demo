@@ -34,6 +34,13 @@ AGENT_FAMILY = {
     "compliance_check_agent": "parallel",
     "logistics_agent": "parallel",
     "synthesis_agent": "parallel",
+    # Deterministic graph nodes (ADK 2 Workflow function/join nodes).
+    "capture_request": "system",
+    "route_dispatch": "router",
+    "check_po_approval": "loop",
+    "finalize_po": "loop",
+    "part_research_join": "parallel",
+    "procurement_workflow": "system",
 }
 
 # Friendly role line shown under each agent name in the telemetry feed.
@@ -42,7 +49,10 @@ AGENT_ROLE = {
     "quote_agent": "quote lead time + route",
     "po_planner_agent": "propose purchase order",
     "cost_critic_agent": "critique vs budget",
-    "po_refiner_agent": "refine / exit loop",
+    "po_refiner_agent": "refine purchase order",
+    "check_po_approval": "loop control (graph node)",
+    "finalize_po": "format approved PO (graph node)",
+    "part_research_join": "fan-in barrier (graph node)",
     "price_agent": "price & cost drivers",
     "compliance_check_agent": "standards & compliance",
     "logistics_agent": "logistics & supply risk",
@@ -55,9 +65,9 @@ AGENT_ROLE = {
 # Pattern label -> family key, for the router relay panel.
 PATTERN_FAMILY = {
     "Specialist": "specialist",
-    "Sequential workflow": "sequential",
-    "Loop workflow": "loop",
-    "Parallel workflow": "parallel",
+    "Sequential branch": "sequential",
+    "Loop branch": "loop",
+    "Parallel branch": "parallel",
     "Unknown": "system",
 }
 
